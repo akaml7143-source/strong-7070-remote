@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
 
@@ -21,48 +20,35 @@ class MainActivity : Activity() {
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
-
         val bitmap = assets.open("remote.jpg").use { BitmapFactory.decodeStream(it) }
-        val surface = RemoteSurface(this, bitmap)
-        setContentView(surface)
+        setContentView(RemoteSurface(this, bitmap))
     }
 
-    private class RemoteSurface(
-        private val activity: Activity,
-        private val bitmap: Bitmap
-    ) : FrameLayout(activity) {
-        private val crop = Rect(300, 85, 560, 1000)
+    private class RemoteSurface(private val activity: Activity, private val bitmap: Bitmap) : FrameLayout(activity) {
+        private val crop = Rect(270, 140, 530, 1010)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val irManager = activity.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         private val hasBuiltInIr = irManager?.hasIrEmitter() == true
         private var target = RectF()
-
         private data class Key(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
 
         private val keys = listOf(
-            Key("POWER",354f,157f,44f,42f), Key("OK / SAT",513f,157f,42f,42f),
-            Key("1",360f,206f,48f,34f), Key("2",431f,206f,48f,34f), Key("3",505f,206f,48f,34f),
-            Key("4",360f,251f,48f,34f), Key("5",431f,251f,48f,34f), Key("6",505f,251f,48f,34f),
-            Key("7",360f,296f,48f,34f), Key("8",431f,296f,48f,34f), Key("9",505f,296f,48f,34f),
-            Key("FIND",360f,343f,48f,34f), Key("0",431f,343f,48f,34f), Key("RECALL",505f,343f,48f,34f),
-            Key("TMOK",350f,390f,43f,38f), Key("INFO",410f,390f,43f,38f),
-            Key("AUDIO",461f,390f,43f,38f), Key("SLEEP",515f,390f,43f,38f),
-            Key("FAV",397f,443f,43f,42f), Key("SAT",468f,443f,43f,42f),
-            Key("PAGE UP",351f,470f,40f,38f), Key("PAGE DOWN",514f,470f,40f,38f),
-            Key("INFO",397f,497f,43f,38f), Key("GUIDE",468f,497f,43f,38f),
-            Key("MUTE",350f,551f,47f,40f), Key("SUB",403f,551f,44f,38f),
-            Key("MENU COLOR",459f,551f,46f,38f), Key("RES",513f,551f,43f,40f),
-            Key("UP",431f,592f,58f,34f), Key("LEFT",368f,652f,35f,58f),
-            Key("OK",431f,652f,62f,62f), Key("RIGHT",494f,652f,35f,58f),
-            Key("DOWN",431f,716f,58f,34f),
-            Key("MENU",345f,725f,38f,35f), Key("EXIT",520f,725f,38f,35f),
-            Key("ZOOM",352f,782f,42f,28f), Key("V FORMAT",511f,782f,42f,28f),
-            Key("FILE LIST",352f,827f,42f,28f), Key("USER REMOVE",405f,827f,42f,28f),
-            Key("DVR LIST",459f,827f,42f,28f), Key("DVR INFO",512f,827f,42f,28f),
-            Key("REWIND",352f,870f,42f,28f), Key("FAST FORWARD",405f,870f,42f,28f),
-            Key("PREVIOUS",459f,870f,42f,28f), Key("NEXT",512f,870f,42f,28f),
-            Key("STOP",352f,912f,42f,28f), Key("PAUSE",405f,912f,42f,28f),
-            Key("PLAY",459f,912f,42f,28f), Key("STOP",512f,912f,42f,28f)
+            Key("POWER",306f,190f,38f,39f), Key("SAT",456f,190f,38f,39f),
+            Key("1",306f,239f,49f,34f), Key("2",375f,239f,49f,34f), Key("3",444f,239f,49f,34f),
+            Key("4",306f,282f,49f,34f), Key("5",375f,282f,49f,34f), Key("6",444f,282f,49f,34f),
+            Key("7",306f,325f,49f,34f), Key("8",375f,325f,49f,34f), Key("9",444f,325f,49f,34f),
+            Key("FIND",306f,368f,49f,34f), Key("0",375f,368f,49f,34f), Key("RECALL",444f,368f,49f,34f),
+            Key("TMOK",301f,411f,46f,38f), Key("INFO",352f,411f,45f,38f), Key("AUDIO",404f,411f,45f,38f), Key("SLEEP",456f,411f,45f,38f),
+            Key("FAV",344f,456f,42f,40f), Key("SATELLITE",411f,456f,42f,40f),
+            Key("PAGE UP",302f,486f,42f,38f), Key("PAGE DOWN",456f,486f,42f,38f),
+            Key("INFO",344f,511f,42f,39f), Key("GUIDE",411f,511f,42f,39f),
+            Key("MUTE",298f,568f,44f,40f), Key("SUB",350f,568f,44f,40f), Key("MENU COLOR",402f,568f,44f,40f), Key("RES",454f,568f,44f,40f),
+            Key("UP",373f,600f,53f,35f), Key("LEFT",318f,650f,37f,54f), Key("OK",370f,650f,60f,58f), Key("RIGHT",451f,650f,37f,54f), Key("DOWN",373f,719f,53f,35f),
+            Key("MENU",295f,726f,42f,37f), Key("EXIT",461f,726f,42f,37f),
+            Key("ZOOM",300f,778f,47f,27f), Key("V FORMAT",451f,778f,47f,27f),
+            Key("FILE LIST",300f,811f,47f,31f), Key("USER REMOVE",350f,811f,47f,31f), Key("DVR LIST",401f,811f,47f,31f), Key("DVR INFO",451f,811f,47f,31f),
+            Key("REWIND",300f,850f,47f,29f), Key("FAST FORWARD",350f,850f,47f,29f), Key("PREVIOUS",401f,850f,47f,29f), Key("NEXT",451f,850f,47f,29f),
+            Key("STOP",300f,891f,47f,30f), Key("PAUSE",350f,891f,47f,30f), Key("PLAY",401f,891f,47f,30f), Key("STOP",451f,891f,47f,30f)
         )
 
         init {
@@ -76,23 +62,18 @@ class MainActivity : Activity() {
             }
             addView(background, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             post {
-                val message = if (hasBuiltInIr) {
-                    "الهاتف يدعم مرسل IR؛ شفرات STRONG 7070 HD3D لم تُثبت بعد"
-                } else {
-                    "واجهة الريموت جاهزة؛ لا يوجد مرسل IR داخلي في الهاتف"
-                }
+                val message = if (hasBuiltInIr) "الواجهة جاهزة؛ يلزم اعتماد شفرات STRONG قبل الإرسال"
+                    else "تم تحميل ريموت STRONG؛ هاتفك لا يحتوي مرسل IR داخلياً"
                 Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
             }
             keys.forEach { key ->
                 val hit = View(activity).apply {
                     isClickable = true
+                    isFocusable = true
                     contentDescription = key.name
                     setOnClickListener {
-                        val message = if (hasBuiltInIr) {
-                            "تم اختيار ${key.name}؛ يلزم تأكيد شفرة هذا الطراز قبل الإرسال"
-                        } else {
-                            "تم اختيار ${key.name}؛ هاتفك لا يحتوي مرسل IR داخلياً"
-                        }
+                        val message = if (hasBuiltInIr) "تم الضغط على " + key.name + "؛ لم تُعتمد شفرة الإرسال بعد"
+                            else "تم الضغط على " + key.name
                         Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -120,9 +101,7 @@ class MainActivity : Activity() {
                 val child = getChildAt(index + 1)
                 val left = target.left + (key.x - crop.left) * sx
                 val top = target.top + (key.y - crop.top) * sy
-                val right = left + key.w * sx
-                val bottom = top + key.h * sy
-                child.layout(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
+                child.layout(left.toInt(), top.toInt(), (left + key.w * sx).toInt(), (top + key.h * sy).toInt())
             }
         }
     }
