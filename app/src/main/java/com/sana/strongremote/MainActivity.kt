@@ -1,6 +1,8 @@
 package com.sana.strongremote
 
 import android.app.Activity
+import android.content.Context
+import android.hardware.ConsumerIrManager
 import android.os.Bundle
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -31,6 +33,8 @@ class MainActivity : Activity() {
     ) : FrameLayout(activity) {
         private val crop = Rect(300, 85, 560, 1000)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val irManager = activity.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
+        private val hasBuiltInIr = irManager?.hasIrEmitter() == true
         private var target = RectF()
 
         private data class Key(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
@@ -71,12 +75,25 @@ class MainActivity : Activity() {
                 }
             }
             addView(background, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            post {
+                val message = if (hasBuiltInIr) {
+                    "الهاتف يدعم مرسل IR؛ شفرات STRONG 7070 HD3D لم تُثبت بعد"
+                } else {
+                    "واجهة الريموت جاهزة؛ لا يوجد مرسل IR داخلي في الهاتف"
+                }
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+            }
             keys.forEach { key ->
                 val hit = View(activity).apply {
                     isClickable = true
                     contentDescription = key.name
                     setOnClickListener {
-                        Toast.makeText(activity, "تم الضغط: ${key.name}", Toast.LENGTH_SHORT).show()
+                        val message = if (hasBuiltInIr) {
+                            "تم اختيار ${key.name}؛ يلزم تأكيد شفرة هذا الطراز قبل الإرسال"
+                        } else {
+                            "تم اختيار ${key.name}؛ هاتفك لا يحتوي مرسل IR داخلياً"
+                        }
+                        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
                     }
                 }
                 addView(hit)
