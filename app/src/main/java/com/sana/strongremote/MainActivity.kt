@@ -2,163 +2,110 @@ package com.sana.strongremote
 
 import android.app.Activity
 import android.os.Bundle
-import android.graphics.Color
-import android.view.Gravity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.GridLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.FrameLayout
+import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val gold = Color.rgb(224, 177, 63)
-    private val dark = Color.rgb(15, 17, 19)
-    private lateinit var status: TextView
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = dark
-        window.navigationBarColor = dark
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
+        window.decorView.systemUiVisibility = 0
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(16, 12, 16, 12)
-            setBackgroundColor(dark)
-        }
-
-        val title = TextView(this).apply {
-            text = "STRONG 7070 HD3D"
-            textSize = 21f
-            setTextColor(gold)
-            gravity = Gravity.CENTER
-            setPadding(8, 4, 8, 10)
-        }
-        root.addView(title, LinearLayout.LayoutParams(-1, -2))
-
-        val lcd = TextView(this).apply {
-            text = "STRONG  •  7070"
-            textSize = 19f
-            setTextColor(Color.rgb(116, 255, 130))
-            gravity = Gravity.CENTER
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.rgb(18, 42, 27))
-        }
-        root.addView(lcd, LinearLayout.LayoutParams(-1, 54).apply {
-            setMargins(8, 0, 8, 12)
-        })
-
-        status = TextView(this).apply {
-            text = "اختر زراً لاختبار استجابة الواجهة"
-            textSize = 12f
-            setTextColor(gold)
-            gravity = Gravity.CENTER
-            setPadding(4, 2, 4, 8)
-        }
-        root.addView(status, LinearLayout.LayoutParams(-1, -2))
-
-        val powerRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        powerRow.addView(makeButton("POWER", true), weightedParams())
-        powerRow.addView(makeButton("MUTE"), weightedParams())
-        root.addView(powerRow)
-
-        val keys = listOf(
-            listOf("TV/RADIO", "MENU", "BACK"),
-            listOf("1", "2", "3"),
-            listOf("4", "5", "6"),
-            listOf("7", "8", "9"),
-            listOf("FAV", "0", "INFO"),
-            listOf("EPG", "AUDIO", "EXIT")
-        )
-        keys.forEach { row ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            row.forEach { label -> line.addView(makeButton(label), weightedParams()) }
-            root.addView(line)
-        }
-
-        val directionTitle = TextView(this).apply {
-            text = "التنقّل والتحكم"
-            textSize = 14f
-            setTextColor(gold)
-            gravity = Gravity.CENTER
-            setPadding(4, 8, 4, 4)
-        }
-        root.addView(directionTitle)
-
-        val pad = GridLayout(this).apply {
-            columnCount = 3
-            rowCount = 3
-            useDefaultMargins = false
-        }
-        val directions = listOf(" ", "▲", " ", "◀", "OK", "▶", " ", "▼", " ")
-        directions.forEach { label ->
-            val b = if (label.isBlank()) TextView(this).apply {
-                text = ""
-            } else makeButton(label, label == "OK")
-            val p = GridLayout.LayoutParams().apply {
-                width = 0
-                height = 48
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(3, 3, 3, 3)
-            }
-            pad.addView(b, p)
-        }
-        root.addView(pad, LinearLayout.LayoutParams(-1, 162).apply {
-            setMargins(18, 0, 18, 4)
-        })
-
-        val extra = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        listOf("CH+", "VOL+", "VOL-", "CH-").forEach {
-            extra.addView(makeButton(it), weightedParams())
-        }
-        root.addView(extra)
-
-        val note = TextView(this).apply {
-            text = "وضع تجريبي: الضغط يسجّل الأمر داخل التطبيق فقط؛ إرسال IR غير مفعّل."
-            textSize = 11f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-            setPadding(4, 8, 4, 2)
-        }
-        root.addView(note, LinearLayout.LayoutParams(-1, -2))
-
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(root)
-        }
-        setContentView(scroll)
+        val bitmap = assets.open("remote.jpg").use { BitmapFactory.decodeStream(it) }
+        val surface = RemoteSurface(this, bitmap)
+        setContentView(surface)
     }
 
-    private fun weightedParams() = LinearLayout.LayoutParams(
-        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-    ).apply { setMargins(3, 3, 3, 3) }
+    private class RemoteSurface(
+        private val activity: Activity,
+        private val bitmap: Bitmap
+    ) : FrameLayout(activity) {
+        private val crop = Rect(300, 85, 560, 1000)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private var target = RectF()
 
-    private fun makeButton(label: String, important: Boolean = false): Button {
-        return Button(this).apply {
-            text = label
-            textSize = if (label.length > 5) 10f else 12f
-            isAllCaps = false
-            minHeight = 44
-            setTextColor(Color.WHITE)
-            setBackgroundColor(
-                when {
-                    label == "POWER" -> Color.rgb(160, 35, 35)
-                    important -> Color.rgb(125, 91, 31)
-                    else -> Color.rgb(48, 52, 56)
+        private data class Key(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
+
+        private val keys = listOf(
+            Key("POWER",354f,157f,44f,42f), Key("OK / SAT",513f,157f,42f,42f),
+            Key("1",360f,206f,48f,34f), Key("2",431f,206f,48f,34f), Key("3",505f,206f,48f,34f),
+            Key("4",360f,251f,48f,34f), Key("5",431f,251f,48f,34f), Key("6",505f,251f,48f,34f),
+            Key("7",360f,296f,48f,34f), Key("8",431f,296f,48f,34f), Key("9",505f,296f,48f,34f),
+            Key("FIND",360f,343f,48f,34f), Key("0",431f,343f,48f,34f), Key("RECALL",505f,343f,48f,34f),
+            Key("TMOK",350f,390f,43f,38f), Key("INFO",410f,390f,43f,38f),
+            Key("AUDIO",461f,390f,43f,38f), Key("SLEEP",515f,390f,43f,38f),
+            Key("FAV",397f,443f,43f,42f), Key("SAT",468f,443f,43f,42f),
+            Key("PAGE UP",351f,470f,40f,38f), Key("PAGE DOWN",514f,470f,40f,38f),
+            Key("INFO",397f,497f,43f,38f), Key("GUIDE",468f,497f,43f,38f),
+            Key("MUTE",350f,551f,47f,40f), Key("SUB",403f,551f,44f,38f),
+            Key("MENU COLOR",459f,551f,46f,38f), Key("RES",513f,551f,43f,40f),
+            Key("UP",431f,592f,58f,34f), Key("LEFT",368f,652f,35f,58f),
+            Key("OK",431f,652f,62f,62f), Key("RIGHT",494f,652f,35f,58f),
+            Key("DOWN",431f,716f,58f,34f),
+            Key("MENU",345f,725f,38f,35f), Key("EXIT",520f,725f,38f,35f),
+            Key("ZOOM",352f,782f,42f,28f), Key("V FORMAT",511f,782f,42f,28f),
+            Key("FILE LIST",352f,827f,42f,28f), Key("USER REMOVE",405f,827f,42f,28f),
+            Key("DVR LIST",459f,827f,42f,28f), Key("DVR INFO",512f,827f,42f,28f),
+            Key("REWIND",352f,870f,42f,28f), Key("FAST FORWARD",405f,870f,42f,28f),
+            Key("PREVIOUS",459f,870f,42f,28f), Key("NEXT",512f,870f,42f,28f),
+            Key("STOP",352f,912f,42f,28f), Key("PAUSE",405f,912f,42f,28f),
+            Key("PLAY",459f,912f,42f,28f), Key("STOP",512f,912f,42f,28f)
+        )
+
+        init {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            isFocusable = true
+            val background = object : View(activity) {
+                override fun onDraw(canvas: Canvas) {
+                    super.onDraw(canvas)
+                    canvas.drawBitmap(bitmap, crop, target, paint)
                 }
-            )
-            setOnClickListener {
-                status.text = "آخر زر تم ضغطه: $label"
+            }
+            addView(background, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            keys.forEach { key ->
+                val hit = View(activity).apply {
+                    isClickable = true
+                    contentDescription = key.name
+                    setOnClickListener {
+                        Toast.makeText(activity, "تم الضغط: ${key.name}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                addView(hit)
+            }
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            val scale = minOf(w.toFloat() / crop.width(), h.toFloat() / crop.height())
+            val dw = crop.width() * scale
+            val dh = crop.height() * scale
+            val left = (w - dw) / 2f
+            val top = (h - dh) / 2f
+            target = RectF(left, top, left + dw, top + dh)
+            invalidate()
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val bg = getChildAt(0)
+            bg.layout(0, 0, width, height)
+            val sx = target.width() / crop.width().toFloat()
+            val sy = target.height() / crop.height().toFloat()
+            keys.forEachIndexed { index, key ->
+                val child = getChildAt(index + 1)
+                val left = target.left + (key.x - crop.left) * sx
+                val top = target.top + (key.y - crop.top) * sy
+                val right = left + key.w * sx
+                val bottom = top + key.h * sy
+                child.layout(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
             }
         }
     }
