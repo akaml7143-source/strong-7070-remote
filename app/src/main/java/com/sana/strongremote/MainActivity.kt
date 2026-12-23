@@ -28,9 +28,18 @@ class MainActivity : Activity() {
         private val crop = Rect(0, 0, bitmap.width, bitmap.height)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val irManager = activity.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
-        private val hasBuiltInIr = irManager?.hasIrEmitter() == true
+        private val hasBuiltInIr: Boolean = try {
+            irManager?.hasIrEmitter() == true
+        } catch (_: RuntimeException) {
+            false
+        }
         private var target = RectF()
         private data class Key(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
+        private data class IrCommand(val frequencyHz: Int, val patternMicros: IntArray)
+
+        // Intentionally empty: no STRONG 7070 HD3D command has been verified yet.
+        // Add a command here only after confirming it against the exact receiver model.
+        private val verifiedCommands: Map<String, IrCommand> = emptyMap()
 
         private val keys = listOf(
             Key("POWER",306f,190f,38f,39f), Key("SAT",456f,190f,38f,39f),
@@ -62,8 +71,11 @@ class MainActivity : Activity() {
             }
             addView(background, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             post {
-                val message = if (hasBuiltInIr) "الواجهة جاهزة؛ يلزم اعتماد شفرات STRONG قبل الإرسال"
-                    else "تم تحميل ريموت STRONG؛ هاتفك لا يحتوي مرسل IR داخلياً"
+                val message = when {
+                    !hasBuiltInIr -> "مرسل IR غير موجود في هذا الهاتف؛ لن يتم إرسال أي إشارة"
+                    verifiedCommands.isEmpty() -> "مرسل IR موجود، لكن لا توجد شفرات موثقة لـ STRONG 7070 HD3D بعد"
+                    else -> "مرسل IR جاهز"
+                }
                 Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
             }
             keys.forEach { key ->
@@ -72,12 +84,34 @@ class MainActivity : Activity() {
                     isFocusable = true
                     contentDescription = key.name
                     setOnClickListener {
-                        val message = if (hasBuiltInIr) "تم الضغط على " + key.name + "؛ لم تُعتمد شفرة الإرسال بعد"
-                            else "تم الضغط على " + key.name
-                        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, sendKey(key.name), Toast.LENGTH_SHORT).show()
                     }
                 }
                 addView(hit)
+            }
+        }
+
+        private fun sendKey(keyName: String): String {
+            if (!hasBuiltInIr || irManager == null) {
+                return "غير مدعوم: هذا الهاتف لا يحتوي مرسل IR"
+            }
+            val command = verifiedCommands[keyName]
+                ?: return "لم تُرسل الإشارة: لا توجد شفرة موثقة لهذا الزر"
+            return try {
+                val supported = irManager.carrierFrequencies
+                val frequencySupported = supported?.any {
+                    command.frequencyHz in it.minFrequency..it.maxFrequency
+                } == true
+                if (!frequencySupported) {
+                    "لم تُرسل الإشارة: تردد IR غير مدعوم"
+                } else if (command.patternMicros.isEmpty() || command.patternMicros.sumOf { it.toLong() } >= 2_000_000L) {
+                    "لم تُرسل الإشارة: نمط IR غير صالح"
+                } else {
+                    irManager.transmit(command.frequencyHz, command.patternMicros)
+                    "تم تمرير إشارة IR إلى مرسل الهاتف؛ تحقق من استجابة الرسيفر"
+                }
+            } catch (_: RuntimeException) {
+                "تعذر إرسال إشارة IR"
             }
         }
 
