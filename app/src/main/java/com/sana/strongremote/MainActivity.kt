@@ -25,7 +25,7 @@ class MainActivity : Activity() {
     }
 
     private class RemoteSurface(private val activity: Activity, private val bitmap: Bitmap) : FrameLayout(activity) {
-        private val crop = Rect(270, 140, 530, 1010)
+        private val crop = Rect(0, 0, bitmap.width, bitmap.height)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val irManager = activity.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         private val hasBuiltInIr = irManager?.hasIrEmitter() == true
